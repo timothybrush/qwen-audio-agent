@@ -334,6 +334,12 @@ function parseCommandArguments(argv, env) {
       `不支持的后台：${options.backend}（可选 ${backendNames().join('、')}）`,
     )
   }
+  // Desktop and CLI share config.env. Only Gateway startup needs a local
+  // execution host; clients can still connect to the desktop's Gateway.
+  const desktopOnly = definition?.setup?.integration === 'desktop'
+  if (desktopOnly && command === 'gateway' && ['run', 'install', 'start', 'restart'].includes(gatewayAction)) {
+    throw new Error(`${definition.label} 仅支持桌面版内置 Gateway，请切换后台或使用 qwenaudio gateway run --backend none`)
+  }
   if (
     options.backend
     && !BACKEND_PERMISSION_MODES.has(options.backendPermissionMode)
@@ -401,7 +407,7 @@ function parseCommandArguments(argv, env) {
   const configuredBackendUrl = definition?.baseUrlEnvironment
     ? env[definition.baseUrlEnvironment] || definition.defaultBaseUrl
     : ''
-  options.backendUrl = definition?.baseUrlEnvironment
+  options.backendUrl = !desktopOnly && definition?.baseUrlEnvironment
     ? cleanOrigin(options.backendUrl || configuredBackendUrl, '后台地址')
     : ''
   if (

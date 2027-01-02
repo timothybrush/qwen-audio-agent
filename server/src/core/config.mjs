@@ -322,6 +322,7 @@ export const config = {
     'gateway-devices.json',
   ),
   agentProtocol: requestedAgentProtocol,
+  spawnThinkingDescription: configuredBackendDefinition?.spawnThinkingDescription,
   backendOwnership,
   backendPermissionMode,
   agentTimeoutMs: numberSetting(process.env.AGENT_TIMEOUT_MS, 300000, { min: 10000 }),
@@ -554,7 +555,7 @@ export const config = {
   taskMaxConcurrent: numberSetting(
     process.env.QWEN_AUDIO_AGENT_TASK_MAX_CONCURRENT,
     1,
-    { min: 1, max: 64 },
+    { min: 1, max: configuredBackendDefinition?.maxConcurrent ?? 64 },
   ),
   taskMaxConcurrentPerOwner: numberSetting(
     process.env.QWEN_AUDIO_AGENT_TASK_MAX_CONCURRENT_PER_OWNER,

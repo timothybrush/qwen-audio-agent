@@ -14,6 +14,8 @@ QWEN_AUDIO_AGENT_BACKEND_PERMISSION_MODE=native
 
 后台名称及安装要求见[后台列表](../backends/overview.zh.md)。留空或设为 `none` 不启动后台；聊天与已启用的前台工具仍可使用。
 
+[SkyCUA](../desktop/overview.zh.md#skycua) 仅支持 macOS 桌面端内置 Gateway。选择 `AGENT_PROTOCOL=skycua` 时，将 `SKYCUA_URL` 设为可信推理服务的根地址。CLI 与桌面版共用配置；从命令行单独启动 Gateway 时，请用 `--backend` 指定其他后台或 `none`。
+
 桌面引导中，选中带「默认复用」标记的后台后，应用会使用当前语音服务的 API Key，并选择该服务的默认文本模型。后台尚未安装时，可选择「安装并使用」。百炼、OpenAI、Google 和阶跃星辰分别默认使用 `qwen3.7-plus`、`gpt-5-mini`、`gemini-3.5-flash-lite` 和 `step-3.5-flash`。
 
 复用取决于后台支持的模型接口以及当前 Key 的模型访问权限。标记为「需要登录或认证」的后台可从列表打开「手动配置」。OpenCode 的「使用其他供应商」会打开原有终端登录。内置 LLM 可在设置中手动填写模型、API 地址和 Key。

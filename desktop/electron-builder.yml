@@ -56,6 +56,9 @@ mac:
   category: public.app-category.productivity
   files:
     - packages/skydive/desktop/**/*
+    - packages/skycua/src/**/*
+    - packages/skycua/desktop/**/*
+    - packages/skycua/package.json
   icon: desktop/build/icon.icns
   hardenedRuntime: true
   # The legacy launcher path is a symlink to the signed helper bundle.

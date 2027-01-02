@@ -123,7 +123,8 @@ https://github.com/user-attachments/assets/5f6c77c6-0729-4af5-a30d-2e4196254c8f
 | --- | --- | --- | --- |
 | 无 | N/A | 仅前台模式，无需后台配置 | ★★★★★ |
 | 裸 LLM | 内置 Chat Completions | OpenAI-compatible API Key、URL 与模型 | 实验性 |
-| [Skydive](https://github.com/QwenAudio/qwen-audio-agent/blob/main/docs/desktop/dual-brain.zh.md) | macOS 桌面端内置 | Qwen Audio Realtime + 视觉模型 API Key | — |
+| [Skydive](https://github.com/QwenAudio/qwen-audio-agent/blob/main/docs/desktop/dual-brain.zh.md) | macOS 桌面端内置后台 | Qwen Audio Realtime + 视觉模型 API Key | 实验性 |
+| [SkyCUA](docs/desktop/overview.zh.md#skycua) | macOS 桌面端内置后台 | 已部署的 SkyCUA 推理服务 | 实验性 |
 | Qwen Code | 原生 ACP | 支持一键安装，需用户配置 | ★★★★★ |
 | OpenCode | 原生 ACP | 支持一键安装和百炼配置 | ★★★★★ |
 | OpenClaw | 内置 ACP 桥接 | 支持一键安装和百炼配置 | ★★★★★ |
@@ -142,16 +143,6 @@ https://github.com/user-attachments/assets/5f6c77c6-0729-4af5-a30d-2e4196254c8f
 推荐集成，四星表示正在开发或尚未完成同等范围验证。
 详细配置和能力边界见[后台 Agent 文档](docs/backends/overview.zh.md)与
 [配置说明](docs/configuration.zh.md)。
-
-### 用语音操作 Mac
-
-在 macOS 桌面端使用内置 Gateway，将语音前台设为 **Qwen Audio Realtime**，在「设置 → 后台 Agent」选择 **Skydive**，配置视觉模型，并为应用开启麦克风、屏幕录制和辅助功能权限。
-
-试着说「打开浏览器，搜索南京大学」，也可以中途改口「换成东南大学」。看到搜索结果后，说「帮我框出官网链接」。标注不会修改网页。
-
-执行时按 `⌘⇧Esc` 可紧急停止并退出 Skydive。
-
-> Skydive 默认关闭。启用后，主屏截图和近期转写会发送到你配置的视觉服务，闲聊时也可能触发。请先移开敏感内容。
 
 ## 安装
 
@@ -229,6 +220,7 @@ npm run desktop:build:linux      # Linux（AppImage + deb，无需签名）
 | 场景 | 描述 | 链接 | 状态 |
 | --- | --- | --- | --- |
 | 桌面办公 | 实时语音交流、进度追问、工具调用和后台任务执行。 | [文档][desktop-docs-zh] | 已提供 |
+| SkyCUA 桌面操作 | 接入自行部署的 SkyCUA 服务，用语音操作 Mac 应用。 | [示例](https://github.com/QwenAudio/qwen-audio-agent/blob/main/examples/skycua/README_ZH.md) | 已提供 |
 | 智能座舱 | 车控、导航、音乐、天气和生活服务。 | [示例][smart-cockpit-example] | 已提供 |
 | X-Omni | 视觉对话、按需采集、可选画面观察与解说。 | [示例](https://github.com/QwenAudio/qwen-audio-agent/tree/main/examples/x-omni/README_ZH.md) | 已提供 |
 | AI Passport | 在硬件卡片上运行千问语音豆，进行语音对话与后台任务交互；目前仅开放半双工。 | [示例][ai-passport-example] | 已提供 |

@@ -23,6 +23,10 @@ async function buildMacNativeAddons(projectDir, resources) {
     ...compiler, '-framework', 'ApplicationServices',
     join(projectDir, 'packages/skydive/native/pixel-input.cc'), '-o', join(output, 'pixel-input.node'),
   ], { stdio: 'inherit' })
+  execFileSync('/usr/bin/xcrun', [
+    ...compiler, '-framework', 'ApplicationServices',
+    join(projectDir, 'packages/skycua/native/pixel-input.cc'), '-o', join(output, 'skycua-input.node'),
+  ], { stdio: 'inherit' })
 }
 
 async function writeMacApplicationNames(resources) {

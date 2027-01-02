@@ -31,6 +31,14 @@ test('desktop packaging uses the lockfile-pinned Electron instead of a second ve
   assert.ok(config.extraResources.every(item => !item.from.startsWith('shared')))
 })
 
+test('SkyCUA ships its own runtime only on macOS and never packages local test data', () => {
+  const config = parse(readFileSync(new URL('../desktop/electron-builder.yml', import.meta.url), 'utf8'))
+  assert.deepEqual(config.mac.files.filter(path => path.startsWith('packages/skycua/')), [
+    'packages/skycua/src/**/*', 'packages/skycua/desktop/**/*', 'packages/skycua/package.json',
+  ])
+  assert.ok(!config.files.some(path => path.startsWith('packages/skycua/')))
+})
+
 test('Skydive desktop adapters ship only on macOS, outside the development build output', () => {
   const config = parse(readFileSync(new URL('../desktop/electron-builder.yml', import.meta.url), 'utf8'))
   assert.ok(config.mac.files.includes('packages/skydive/desktop/**/*'))

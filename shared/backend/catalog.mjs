@@ -8,6 +8,7 @@ const definitions = new Map([
   ['opencode', {
     id: 'opencode',
     label: 'OpenCode',
+    settings: { manual: 'provider' },
     workspaceEnvironment: 'OPENCODE_WORKSPACE',
     skills: { installer: 'opencode' },
     setup: {
@@ -299,6 +300,7 @@ const definitions = new Map([
   ['deepseek', {
     id: 'deepseek',
     label: 'DeepSeek Harness',
+    settings: { pinned: true },
     workspaceEnvironment: 'DEEPSEEK_HARNESS_WORKSPACE',
     // skills.sh 暂无 dsh 专属安装器，将来支持后改为对应 installer 即可；
     // 当前 dsh 读开放标准目录 ~/.agents/skills，已可被动受益。
@@ -422,6 +424,7 @@ const definitions = new Map([
   ['acp', {
     id: 'acp',
     label: 'ACP Agent',
+    settings: { manual: 'inline' },
     workspaceEnvironment: 'ACP_WORKSPACE',
     // 通用 ACP 接入的 agent 由用户自带，技能目录约定未知；显式声明无约定。
     skills: null,
@@ -439,12 +442,34 @@ const definitions = new Map([
       explicitListEnvironment: 'QWEN_AUDIO_AGENT_ACP_FORWARD_ENV',
     },
   }],
+  ['skycua', {
+    id: 'skycua',
+    label: 'SkyCUA',
+    skills: null,
+    setup: { integration: 'desktop', platform: 'darwin' },
+    lifecycle: { installation: null, configuration: { mode: 'desktop' } },
+    baseUrlEnvironment: 'SKYCUA_URL',
+    settings: {
+      desktopControl: true,
+      serviceUrl: { placeholder: 'http://127.0.0.1:8000', rootOnly: true },
+      model: 'hidden',
+      notice: '任务将直接操作本机键鼠，并向该服务发送主屏幕截图、任务目标和操作历史。请使用可信服务。',
+    },
+    supportsFullPermission: false,
+    maxConcurrent: 1,
+    spawnThinkingDescription: '新增一项本机桌面操作任务。后台可以查看主屏幕、打开应用、点击、按键和输入文字。请提交明确的操作目标；新任务排队执行，不会修改或取消已有任务。',
+  }],
   ['llm', {
     id: 'llm',
     label: 'LLM',
     skills: null,
     baseUrlEnvironment: 'QWEN_AUDIO_AGENT_LLM_BASE_URL',
     credentialEnvironment: 'QWEN_AUDIO_AGENT_LLM_API_KEY',
+    settings: {
+      manual: 'inline',
+      serviceUrl: { placeholder: 'https://example.com/v1' },
+      model: 'required',
+    },
     setup: {
       integration: 'llm',
     },
@@ -510,8 +535,10 @@ export function skillsInstallerAgents() {
     .filter(Boolean))]
 }
 
-export function backendNames() {
-  return [...definitions.keys()]
+export function backendNames({ desktopPlatform } = {}) {
+  return backendDefinitions().filter(({ setup }) => (
+    setup.integration !== 'desktop' || setup.platform === desktopPlatform
+  )).map(({ id }) => id)
 }
 
 export function backendDefinitions() {

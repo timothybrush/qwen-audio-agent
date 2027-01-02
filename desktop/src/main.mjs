@@ -71,10 +71,12 @@ import {
   skydiveFrontendAvailable, validateSkydiveSettings,
 } from './backend/desktop-selection.mjs'
 import { loadSkydiveHost } from './backend/skydive-host.mjs'
+import { createSkyCuaHost } from './backend/skycua-host.mjs'
 import { computerKeys, publicComputerSettings } from '../../shared/computer-settings.mjs'
 import { createSettingsStore } from './settings-store.mjs'
 import { desktopClientPaths } from './client-paths.mjs'
 import { createDesktopBackendManagement } from './backend/management.mjs'
+import { backendDefinition } from '../../shared/backend/catalog.mjs'
 import {
   clientSettingsPatch,
   realtimeSettingsConfigured,
@@ -246,6 +248,13 @@ function setComputerSilent(value) {
   return value
 }
 const backendSelection = createDesktopSelection(initialSettings.agentProtocol)
+const skyCua = createSkyCuaHost({
+  endpoint() {
+    if (backendSelection.current !== 'skycua' || borrowedGatewayOrigin) return ''
+    const settings = desktopSettingsStore.load()
+    return settings.agentProtocol === 'skycua' ? settings.backendUrl : ''
+  },
+})
 function computerShortcutState() {
   if (!computerAvailable || !embeddedGateway?.child) return null
   return skydiveFrontendAvailable(desktopSettingsStore.load()) ? backendSelection.computer : null
@@ -312,6 +321,7 @@ function selectDesktopBackend(id, reason) {
     }
   }
   if (backendSelection.computer && !enabled) computerGeneration++
+  if (backendSelection.current === 'skycua') skyCua.stop()
   backendSelection.select(id)
   if (!changed) return
   if (!enabled) {
@@ -514,6 +524,12 @@ async function startLocalGateway(origin, accessToken = gatewayAccessToken) {
       logger: logger.child({ subsystem: 'embedded_gateway' }),
     })
     embeddedGateway.onGatewayMessage = message => {
+      if (message?.type === 'skycua') {
+        void skyCua.handle(embeddedGateway?.child, message).catch(error => {
+          logger.warn('skycua.host_error', { code: error.code })
+        })
+        return
+      }
       if (message?.type === 'computer-mode-query' && computerAvailable) {
         embeddedGateway?.child?.postMessage({ type: 'computer-mode', enabled: backendSelection.computer, silent: computerSilent, generation: computerGeneration })
         return
@@ -1499,6 +1515,11 @@ async function applyDesktopSettings(settings) {
   // Remote configuration belongs to its Gateway host. Only client preferences
   // are applied here; stale local model/backend fields must not block pairing.
   const useComputer = !remote && settings.agentProtocol === COMPUTER_BACKEND
+  const setup = backendDefinition(settings.agentProtocol)?.setup
+  const desktopOnly = !remote && setup?.integration === 'desktop'
+  if (desktopOnly && (process.platform !== setup.platform || borrowedGatewayOrigin)) {
+    throw Error('该后台仅支持当前平台的桌面版内置 Gateway')
+  }
   if (useComputer && (!computerAvailable || borrowedGatewayOrigin)) {
     throw Error('Computer Use 仅支持本机内置 Gateway。')
   }
@@ -1525,7 +1546,8 @@ async function applyDesktopSettings(settings) {
     throw new Error(frontend.missingConfigurationMessage)
   }
   const gatewayChanged = nextOrigin !== configuredGatewayOrigin
-  if (useComputer && connection.connected && nextOrigin !== embeddedGateway?.origin
+  if ((useComputer || desktopOnly)
+    && connection.connected && nextOrigin !== embeddedGateway?.origin
     && (gatewayChanged || !embeddedGateway?.running)) {
     throw Error('Computer Use 仅支持本机内置 Gateway。')
   }
@@ -1672,6 +1694,7 @@ async function applyDesktopSettings(settings) {
     embeddedGateway?.running
     && gatewayRuntimeChanged
   ) {
+    skyCua.stop()
     computerUsePreview.reset()
     appOrigin = await embeddedGateway.restart({
       preferredPort: gatewayPort(nextOrigin),
@@ -1917,6 +1940,7 @@ if (!app.requestSingleInstanceLock()) {
       logger.info('desktop.stopping')
       desktopPresence.destroy()
       desktopWakeWord.stop()
+      skyCua.stop()
       pixels?.close()
       tray?.destroy()
       tray = null

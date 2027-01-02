@@ -4,6 +4,7 @@ Examples demonstrate extension points; they are not the only way to enable a cap
 
 | What you want to explore | Start here |
 | --- | --- |
+| Control Mac apps by voice | [SkyCUA](../desktop/overview.md#skycua): connect a self-hosted inference service in the desktop app. |
 | Visual conversation, on-demand capture, and observation | [X-Omni](x-omni.md): Qwen Omni by default, with continuous audiovisual input for MiniCPM-o. |
 | WebRTC audio transport | [WebRTC](../gateway-webrtc-client.md): an optional client-to-Gateway transport, without changing the upstream model protocol. |
 | Vehicle events, device controls, and a business Agent | [Smart Cockpit](smart-cockpit.md). |

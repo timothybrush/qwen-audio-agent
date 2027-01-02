@@ -4,6 +4,8 @@
 
 ### 新增功能
 
+- macOS 桌面端新增实验性 [SkyCUA 后台](docs/desktop/overview.zh.md#skycua)，可连接自行部署的推理服务，
+  用语音操作 Mac 应用。桌面任务按顺序执行，支持查询、取消和回答追问。
 - 百炼新增 [Qwen Audio 4 Live](docs/voice-frontends/qwen-audio-live.zh.md) 全双工语音前台，支持修改和查询已委派的后台任务。
   修改投递失败时，Gateway 会报告错误，并继续用上一次已确认的委派 ID 回传原任务结果。取消和授权仍由用户在客户端完成。
 

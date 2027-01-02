@@ -30,10 +30,11 @@ test('defaults Gateway user work to serial execution and preserves explicit limi
       config.taskMaxConcurrent, config.taskMaxConcurrentPerOwner,
     ]));
   `
-  for (const [global, owner, expected] of [
+  for (const [global, owner, expected, protocol = ''] of [
     ['', '', [1, 1]],
     ['invalid', 'invalid', [1, 1]],
     ['4', '2', [4, 2]],
+    ['4', '2', [1, 2], 'skycua'],
   ]) {
     const output = execFileSync(process.execPath, ['--input-type=module', '--eval', script], {
       encoding: 'utf8',
@@ -42,6 +43,7 @@ test('defaults Gateway user work to serial execution and preserves explicit limi
         QWAUDIO_CONFIG_DIR: directory,
         QWEN_AUDIO_AGENT_RUNTIME_ROOT: directory,
         QWEN_AUDIO_AGENT_TASK_MAX_CONCURRENT: global,
+        AGENT_PROTOCOL: protocol,
         QWEN_AUDIO_AGENT_TASK_MAX_CONCURRENT_PER_OWNER: owner,
       },
     })

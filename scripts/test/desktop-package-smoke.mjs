@@ -94,7 +94,12 @@ try {
       ...(process.platform === 'darwin' ? [
         '--config.mac.identity=-', '--config.mac.hardenedRuntime=false', '--config.mac.notarize=false',
       ] : []),
-    ], { env: { ...environment, CSC_IDENTITY_AUTO_DISCOVERY: 'false' } })
+    ], {
+      env: { ...environment, CSC_IDENTITY_AUTO_DISCOVERY: 'false' },
+      // macOS builds both Swift architectures and the native input modules
+      // before signing. Give only this cold build a longer deadline.
+      timeout: process.platform === 'darwin' ? 360_000 : undefined,
+    })
     const platformDirectory = process.platform === 'darwin'
       ? `mac${process.arch === 'x64' ? '' : `-${process.arch}`}`
       : `${process.platform === 'win32' ? 'win' : 'linux'}${process.arch === 'x64' ? '' : `-${process.arch}`}-unpacked`
@@ -143,12 +148,17 @@ try {
       'packages/skydive/desktop/host-input.mjs', 'packages/skydive/desktop/pixel-control.mjs',
       'packages/skydive/desktop/pixel-pointer.html', 'packages/skydive/desktop/pixel-pointer-preload.cjs',
       'packages/skydive/src/index.mjs', 'server/src/interaction/skydive.mjs',
+      'packages/skycua/src/index.mjs', 'packages/skycua/desktop/executor.mjs',
+      'desktop/src/backend/skycua-host.mjs', 'server/src/backend/adapters/skycua/backend-adapter.mjs',
     ]) {
       assert.ok(files.has(`/${file}`), `macOS package is missing ${file}`)
     }
     const inputAddon = join(resources, 'runtime/native/pixel-input.node')
     await run('/usr/bin/codesign', ['--verify', '--strict', inputAddon])
     await run('/usr/bin/lipo', [inputAddon, '-verify_arch', 'arm64', 'x86_64'])
+    const skyCuaAddon = join(resources, 'runtime/native/skycua-input.node')
+    await run('/usr/bin/codesign', ['--verify', '--strict', skyCuaAddon])
+    await run('/usr/bin/lipo', [skyCuaAddon, '-verify_arch', 'arm64', 'x86_64'])
     // Check the host can load the signed module without requesting permission
     // or sending any real keyboard or mouse input.
     const inputFunction = await run(executable, ['--input-type=module', '-e', `

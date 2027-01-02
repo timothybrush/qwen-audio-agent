@@ -133,7 +133,8 @@ changing the Gateway's core voice-session or backend-task logic.
 | --- | --- | --- | --- |
 | None | N/A | Frontend-only mode, no backend config needed | ★★★★★ |
 | Bare LLM | Built-in Chat Completions | OpenAI-compatible API key, URL, and model | Experimental |
-| [Skydive](https://github.com/QwenAudio/qwen-audio-agent/blob/main/docs/desktop/dual-brain.md) | Built into the macOS desktop app | Qwen Audio Realtime + a vision model API key | — |
+| [Skydive](https://github.com/QwenAudio/qwen-audio-agent/blob/main/docs/desktop/dual-brain.md) | Built-in backend for the macOS desktop app | Qwen Audio Realtime + a vision model API key | Experimental |
+| [SkyCUA](docs/desktop/overview.md#skycua) | Built-in backend for the macOS desktop app | A trusted SkyCUA policy service | Experimental |
 | Qwen Code | Native ACP | One-click install, user config required | ★★★★★ |
 | OpenCode | Native ACP | One-click install + Bailian config | ★★★★★ |
 | OpenClaw | Built-in ACP bridge | One-click install + Bailian config | ★★★★★ |
@@ -154,16 +155,6 @@ integration; four stars indicate active development or not yet fully verified.
 For detailed configuration and capability boundaries, see the
 [backend Agent documentation](docs/backends/overview.md) and
 [configuration guide](docs/configuration.md).
-
-### Control your Mac by voice
-
-Use the embedded Gateway in the macOS desktop app. Choose **Qwen Audio Realtime** as the voice frontend, select **Skydive** under **Settings → Backend Agent**, configure your vision model, and grant Microphone, Screen Recording, and Accessibility permissions.
-
-Try “Open the browser and search for Nanjing University.” You can change your mind mid-task with “Search for Southeast University instead.” When the results appear, say “Highlight the link to the official website.” The highlight leaves the page unchanged.
-
-During a task, press `⌘⇧Esc` to stop and exit Skydive.
-
-> Skydive is off by default. When enabled, it can send screenshots of your primary display and recent transcripts to the configured vision service, even during casual conversation. Move sensitive content off the screen first.
 
 ## Installation
 
@@ -249,6 +240,7 @@ chat naturally and get real work done.
 | Scenario | Description | Link | Status |
 | --- | --- | --- | --- |
 | Desktop | Voice chat, progress follow-up, tools, and background tasks. | [Docs][desktop-docs] | Available |
+| SkyCUA desktop control | Control Mac apps by voice with a self-hosted SkyCUA service. | [Example](https://github.com/QwenAudio/qwen-audio-agent/blob/main/examples/skycua/README.md) | Available |
 | Smart cockpit | Vehicle control, navigation, music, weather, and services. | [Example][smart-cockpit-example] | Available |
 | X-Omni | Visual conversation, on-demand capture, optional observation and narration. | [Example](https://github.com/QwenAudio/qwen-audio-agent/tree/main/examples/x-omni/README.md) | Available |
 | AI Passport | Qwen Voice Bean on a hardware card, with voice conversation and backend tasks. Currently half-duplex only. | [Example][ai-passport-example] | Available |

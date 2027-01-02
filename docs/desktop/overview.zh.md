@@ -41,6 +41,21 @@ Qwen Audio Agent 采集目标窗口，同时用于画中画实时预览和 Agent
 服务地址和可选令牌；目前 OpenClaw 支持。这里连接的是**后台 Agent 服务**，
 不是让桌面客户端切换到另一台 Gateway。具体限制见[后台设置](../configuration/backend.zh.md)。
 
+### SkyCUA
+
+在 macOS 桌面版使用内置 Gateway，选择「设置 → 后台 Agent → SkyCUA」。填写这台 Mac
+能访问的 [SkyCUA 推理服务](https://github.com/Accio-org/SkyCUA)根地址，例如
+`http://192.168.1.100:8000`。请将示例 IP 替换为 GPU 服务器的内网地址，不要附加 `/v1/cua/act`。
+模型下载、服务启动和连接验证见 [SkyCUA 配置示例](https://github.com/QwenAudio/qwen-audio-agent/blob/main/examples/skycua/README_ZH.md)。
+
+使用支持工具调用的 Realtime 前台，说「打开计算器，算一下 17 加 25」。
+SkyCUA 会把主屏幕截图、任务目标和操作历史发送到该服务，并直接操作键鼠，无需逐项确认。
+仅使用可信服务和受保护的连接，提前移开敏感内容，并为桌面应用开启屏幕录制和辅助功能权限。
+
+桌面任务按顺序执行，可以查询、取消和回答追问。取消任务不会撤销已完成的操作。
+如需改变目标，请取消后重新下达。需要边操作边改口时，请选择
+[Skydive](https://github.com/QwenAudio/qwen-audio-agent/blob/main/docs/desktop/dual-brain.zh.md)。
+
 ## 悬浮球与自动休眠
 
 闲置达到设置时长后，悬浮球可以自动隐藏；也可以说“可以退下了”。

@@ -336,6 +336,7 @@ function backendEnvironment(env, backend) {
   if (!definition?.baseUrlEnvironment) return next
   const target = new URL(backend.baseUrl)
   next[definition.baseUrlEnvironment] = backend.baseUrl
+  if (!definition.baseUrlEnvironment.endsWith('_BASE_URL')) return next
   const portEnvironment = definition.baseUrlEnvironment.replace(
     /_BASE_URL$/,
     '_PORT',

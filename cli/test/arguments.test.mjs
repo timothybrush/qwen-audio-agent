@@ -2,6 +2,21 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { helpText, parseArguments } from '../src/arguments.mjs'
 
+test('desktop-only backends reject CLI starts but allow clients, diagnostics and explicit overrides', () => {
+  const env = { AGENT_PROTOCOL: 'skycua', SKYCUA_URL: 'http://192.168.1.100:8000' }
+  for (const action of ['run', 'install', 'start', 'restart']) {
+    assert.throws(() => parseArguments(['gateway', action], env), /SkyCUA 仅支持桌面版内置 Gateway/)
+  }
+  assert.throws(() => parseArguments([], env), /--backend none/)
+  assert.throws(() => parseArguments(['--backend', 'skycua'], {}), /桌面版内置 Gateway/)
+  for (const args of [['gateway', 'status'], ['gateway', 'stop'], ['tui'], ['webui'], ['doctor'], ['config']]) {
+    assert.equal(parseArguments(args, { AGENT_PROTOCOL: 'skycua' }).backendUrl, '')
+  }
+  assert.equal(parseArguments(['--backend', 'none'], env).backend, '')
+  assert.equal(parseArguments(['--backend', 'codex'], env).backend, 'codex')
+  assert.equal(env.SKYCUA_URL, 'http://192.168.1.100:8000')
+})
+
 test('allows the Gateway to run without a backend Agent', () => {
   const frontendOnly = parseArguments([], {})
   assert.equal(frontendOnly.command, 'gateway')

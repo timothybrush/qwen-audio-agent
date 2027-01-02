@@ -4,6 +4,7 @@
 
 | 想了解什么 | 从哪个示例开始 |
 | --- | --- |
+| 用语音操作 Mac 应用 | [SkyCUA](../desktop/overview.zh.md#skycua)：在桌面版配置自部署的推理服务。 |
 | 视觉对话、按需截图、持续观察 | [X-Omni](x-omni.zh.md)：默认 Qwen Omni，也演示 MiniCPM-o 的持续视听输入。 |
 | 用 WebRTC 传输语音 | [WebRTC](../gateway-webrtc-client.zh.md)：客户端到 Gateway 的可选传输，不改变上游模型协议。 |
 | 接入车内事件、设备控制和业务 Agent | [智能座舱](smart-cockpit.zh.md)。 |

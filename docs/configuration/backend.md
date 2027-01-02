@@ -14,6 +14,8 @@ QWEN_AUDIO_AGENT_BACKEND_PERMISSION_MODE=native
 
 See [Backend Agents](../backends/overview.md) for names and requirements. Leave the selection empty or use `none` to disable the backend while keeping chat and enabled frontend tools.
 
+[SkyCUA](../desktop/overview.md#skycua) requires the embedded Gateway in the macOS desktop app. Set `AGENT_PROTOCOL=skycua` and point `SKYCUA_URL` to the root URL of a trusted inference service. The CLI shares this configuration, so use `--backend` to select another backend or `none` when starting a standalone Gateway.
+
 In desktop setup, selecting a backend marked “Reuses [provider] by default” uses the current voice service’s API key and selects its default text model. Choose “Install and use” if the backend is missing. DashScope, OpenAI, Google, and StepFun use `qwen3.7-plus`, `gpt-5-mini`, `gemini-3.5-flash-lite`, and `step-3.5-flash` by default.
 
 Reuse depends on the backend’s supported model APIs and the key’s model access. For backends marked “Sign-in or authentication required,” open “Configure manually.” OpenCode’s “Use another provider” action opens its terminal login. You can also enter a model, API URL, and key for the built-in LLM in Settings.

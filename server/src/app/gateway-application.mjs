@@ -96,7 +96,7 @@ export function createGatewayApplication({
   clientCommandRuntime = null,
   clientEventRouter = null,
   clientEventDefinitions = [],
-  spawnThinkingDescription = '',
+  spawnThinkingDescription = config.spawnThinkingDescription || '',
   gatewayAccess = null,
   publicEndpoint = undefined,
   webrtc = undefined,

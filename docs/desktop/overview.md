@@ -50,6 +50,24 @@ The app manages the selected backend by default. Agents supporting an external s
 This selects a **Backend Agent service**, not another Gateway for the Desktop client.
 See [backend settings](../configuration/backend.md).
 
+### SkyCUA
+
+With the embedded Gateway on macOS, select **Settings → Backend Agent → SkyCUA**.
+Enter the [SkyCUA service](https://github.com/Accio-org/SkyCUA) root URL, such as
+`http://192.168.1.100:8000`. Substitute the GPU server’s private IP address and omit `/v1/cua/act`.
+See the [SkyCUA configuration example](https://github.com/QwenAudio/qwen-audio-agent/blob/main/examples/skycua/README.md)
+to download the model, start the service, and check connectivity.
+
+With a tool-capable Realtime frontend, ask “Open Calculator and add 17 and 25.”
+SkyCUA sends the objective, primary screen captures and action history to the service
+and operates the keyboard and mouse without a confirmation dialog. Use only a trusted service
+over a protected connection, move sensitive content off screen, and grant the desktop app Screen
+Recording and Accessibility permissions.
+
+Tasks run one at a time. Check status, cancel or answer questions in the conversation.
+Cancellation does not undo prior actions. Cancel and resubmit to
+change the goal, or use [Skydive](https://github.com/QwenAudio/qwen-audio-agent/blob/main/docs/desktop/dual-brain.md) for mid-task steering.
+
 ## Orb and Auto Sleep
 
 After the configured idle period, the orb can hide automatically. You can also ask it to step down.

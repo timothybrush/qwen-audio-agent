@@ -24,6 +24,7 @@ export function desktopBackendEnvironment({
   const result = {
     ...env,
     ...filtered,
+    QWEN_AUDIO_AGENT_DESKTOP: '1',
     QWEN_AUDIO_AGENT_DESKTOP_INSTALLED_ONLY: '1',
   }
   if (result.Path && !result.PATH) result.PATH = result.Path

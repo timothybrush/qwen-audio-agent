@@ -344,6 +344,16 @@ function inspectBackend(id, {
   const definition = backendDefinition(id)
   const spec = definition?.setup
   if (!spec) throw new Error(`后台 ${id} 缺少 setup 配置`)
+  if (spec.integration === 'desktop') {
+    const ready = platform === spec.platform && env.QWEN_AUDIO_AGENT_DESKTOP === '1'
+    return {
+      id, label: definition.label, selected: id === selected, ready, platform,
+      integration: spec.integration, configuration: 'desktop',
+      backend: { ready, source: 'builtin', installed: ready, path: '' },
+      adapter: { ready, source: 'builtin', installed: ready, path: '' },
+      issues: ready ? [] : ['仅支持 macOS 桌面版的内置 Gateway'],
+    }
+  }
   if (spec.integration === 'llm') {
     const apiKey = clean(
       backendVoiceReuse(id, env)?.apiKey
@@ -498,7 +508,9 @@ export function inspectBackendSetups({
   readVersion = command => defaultReadVersion(command, { env, platform }),
 } = {}) {
   const selected = clean(backend || env.AGENT_PROTOCOL).toLowerCase()
-  const ids = backend ? [clean(backend).toLowerCase()] : backendNames()
+  const ids = backend ? [clean(backend).toLowerCase()] : backendNames({
+    desktopPlatform: env.QWEN_AUDIO_AGENT_DESKTOP === '1' ? platform : undefined,
+  })
   return {
     selected,
     readOnly: true,

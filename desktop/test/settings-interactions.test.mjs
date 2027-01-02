@@ -5,7 +5,7 @@ import { createContext, runInContext } from 'node:vm'
 import {
   COMPUTER_BACKEND, desktopBackendReport, skydiveFrontendAvailable, SKYDIVE_FRONTEND_REQUIRED,
 } from '../src/backend/desktop-selection.mjs'
-import { backendOptionStates, backendRuntimeReady, backendSelectionAvailable } from '../src/backend/options.mjs'
+import { backendOptionStates, backendRuntimeReady, backendSelectionAvailable, backendSettings } from '../src/backend/options.mjs'
 import { publicComputerSettings } from '../../shared/computer-settings.mjs'
 
 // Exercise the shipped renderer callbacks with isolated DOM/IPC ports. These
@@ -70,7 +70,7 @@ function fixture({ save = async value => ({
     setupStep: '', installingBackend: '', backendInstall: null,
     openSetupGuide: element(), setupBack: element(), setupExit: element(), setupContinue: element(),
     COMPUTER_BACKEND: 'computer_use', computerSettings: element(), computerFields: [],
-    activeBackend: 'none', backendUrl: element(), syncBackendSettings() {},
+    activeBackend: 'none', backendUrl: element(), backendSettings, syncBackendSettings() {},
     backendModel: { closest: () => element() },
     wakeShortcut: element(WAKE), micToggleShortcut: element(MIC),
     recordWakeShortcut: element(), resetWakeShortcut: element(),
@@ -162,6 +162,71 @@ test('a Skydive settings save does not inherit the previous backend connection e
   assert.deepEqual(ui.messages.at(-1), ['已应用。', 'success'])
 })
 
+test('the backend form follows field declarations when switching between desktop, API and external backends', () => {
+  const { context: ui } = fixture()
+  const modelRow = element()
+  let selected = 'skycua'
+  Object.assign(ui, {
+    selectedBackend: () => selected, backendOwnership: element('owned'),
+    backendConnectionRow: element(), backendUrlRow: element(),
+    backendCredentialRow: { querySelector: () => element() }, backendCredential: element(),
+    backendModel: { value: '', closest: () => modelRow }, settings: { gatewayUrl: ui.gatewayUrl.value },
+    backendOptionStates, backendSelectionAvailable,
+    backendReport: { backends: [
+      { id: 'skycua', ready: true },
+      { id: 'llm', ready: false },
+      { id: 'openclaw', ready: true, externalService: { supported: true, credential: true } },
+      { id: 'codex', ready: true },
+    ] },
+  })
+  runInContext(sourceBetween('function renderBackendConnection()', '\nfunction renderBackendOptions('), ui)
+  ui.renderBackendConnection()
+  ui.updateApplyState()
+  assert.equal(ui.backendUrlRow.hidden, false)
+  assert.equal(ui.backendCredentialRow.hidden, true)
+  assert.equal(ui.backendConnectionRow.hidden, true)
+  assert.equal(ui.computerSettings.hidden, true)
+  assert.equal(modelRow.hidden, true)
+  assert.equal(ui.backendUrl.placeholder, 'http://127.0.0.1:8000')
+  assert.match(ui.backendVoiceReuseNote.textContent, /主屏幕截图/)
+  assert.equal(ui.submit.disabled, true)
+  ui.backendUrl.value = 'https://policy.test'
+  ui.updateApplyState()
+  assert.equal(ui.submit.disabled, false)
+
+  selected = 'llm'
+  ui.renderBackendConnection()
+  ui.updateApplyState()
+  assert.equal(ui.backendUrlRow.hidden, false)
+  assert.equal(ui.backendCredentialRow.hidden, false)
+  assert.equal(modelRow.hidden, false)
+  assert.doesNotMatch(ui.backendVoiceReuseNote.textContent, /主屏幕截图/)
+  assert.equal(ui.submit.disabled, true)
+  ui.backendCredential.value = 'test-key'
+  ui.backendModel.value = 'auto'
+  ui.updateApplyState()
+  assert.equal(ui.submit.disabled, true)
+  ui.backendModel.value = 'test-model'
+  ui.updateApplyState()
+  assert.equal(ui.submit.disabled, false)
+
+  selected = 'openclaw'
+  ui.backendOwnership.value = 'external'
+  ui.renderBackendConnection()
+  assert.equal(ui.backendConnectionRow.hidden, false)
+  assert.equal(ui.backendUrlRow.hidden, false)
+  assert.equal(ui.backendCredentialRow.hidden, false)
+
+  selected = 'codex'
+  ui.renderBackendConnection()
+  ui.updateApplyState()
+  assert.equal(ui.backendOwnership.value, 'owned')
+  assert.equal(ui.backendConnectionRow.hidden, true)
+  assert.equal(ui.backendUrlRow.hidden, true)
+  assert.equal(ui.backendCredentialRow.hidden, true)
+  assert.equal(modelRow.hidden, false)
+})
+
 test('the desktop picker keeps Skydive visible, searchable and separate from the saved Gateway backend', () => {
   const { context: ui } = fixture()
   const voice = { realtimeProvider: 'dashscope', realtimeModel: 'qwen-audio-3.1-live' }
@@ -190,6 +255,11 @@ test('the desktop picker keeps Skydive visible, searchable and separate from the
   assert.deepEqual(rows.slice(0, 3).map(row => row.id), ['deepseek', COMPUTER_BACKEND, 'none'])
   assert.equal(rows[1].selectable, false)
   assert.equal(ui.backendSetupLabel(rows[1], false), SKYDIVE_FRONTEND_REQUIRED)
+  ui.backendReport.backends.push({ id: 'skycua', label: 'SkyCUA', ready: true })
+  ui.backendSearch.value = '电脑操作'
+  ui.renderBackendOptions('codex')
+  assert.deepEqual(rows.map(row => [row.id, row.selectable]), [[COMPUTER_BACKEND, false], ['skycua', true]])
+  ui.backendReport.backends = ui.backendReport.backends.filter(item => item.id !== 'skycua')
   voice.realtimeModel = 'qwen-audio-3.1-realtime-plus'
   for (const search of ['SkyDive', 'computer use', '桌面控制', '电脑控制', '电脑操作']) {
     ui.backendSearch.value = search

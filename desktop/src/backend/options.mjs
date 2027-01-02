@@ -2,6 +2,20 @@
 // 输入是主进程附加生命周期后的检测报告，保持纯函数，浏览器渲染层与
 // Node 测试共用同一份逻辑。
 
+import { backendDefinition } from '../../../shared/backend/catalog.mjs'
+
+// A service URL configured inline is distinct from an optional external
+// process. The latter's fields are supplied by the runtime setup report.
+export function backendSettings(id) {
+  const definition = backendDefinition(id)
+  return {
+    ...definition?.settings,
+    generic: definition?.setup?.integration === 'generic',
+    api: definition?.lifecycle?.configuration?.mode === 'api',
+    credential: Boolean(definition?.credentialEnvironment),
+  }
+}
+
 export const NONE_OPTION_ID = 'none'
 
 export const NONE_OPTION_LABEL = '不使用后台 Agent'
@@ -60,7 +74,7 @@ export function backendOptionStates(report) {
   }]
   for (const item of report?.backends || []) {
     // An ACP command must already be configured before it can be selected here.
-    if (item.id === 'acp' && item.selected !== true && item.ready !== true) continue
+    if (item.selected !== true && item.ready !== true && backendSettings(item.id).generic) continue
     const ready = item.ready === true
     const install = item.install || {}
     const configuration = item.onboarding?.configuration || {}

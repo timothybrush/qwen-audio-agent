@@ -4,6 +4,7 @@ import { AgentError } from '../agent-error.mjs'
 import { createAcpBackendAdapter } from './acp/backend-factory.mjs'
 import { createLlmBackendAdapter } from './llm/backend-adapter.mjs'
 import { createMuseBackendAdapter } from './muse/backend-adapter.mjs'
+import { createSkyCuaBackendAdapter } from './skycua/backend-adapter.mjs'
 
 export { AgentError }
 
@@ -124,6 +125,9 @@ export class AgentClient {
 
 export function createAgentClient(options = {}) {
   const protocol = options.protocol ?? config.agentProtocol
+  if (protocol === 'skycua') {
+    return new AgentClient({ adapter: createSkyCuaBackendAdapter({ port: options.parentPort }) })
+  }
   if (protocol === 'llm') {
     const backend = {
       ...(config.backends?.llm || {}),

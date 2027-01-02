@@ -3,6 +3,7 @@ import {
 } from './backend/desktop-selection.mjs'
 import {
   backendOptionStates,
+  backendSettings,
   backendSelectionAvailable,
   backendRuntimePhase,
   backendRuntimeReady,
@@ -614,7 +615,7 @@ function voiceReuseOption(state) {
 }
 
 function canReuseVoice(state) {
-  return state?.ready || state?.id === 'llm' ? voiceReuseOption(state) : null
+  return state?.ready || backendSettings(state?.id).api ? voiceReuseOption(state) : null
 }
 
 function activeVoiceReuse(id) {
@@ -653,19 +654,20 @@ function needsBackendAuthentication(state) {
 
 function backendSetupLabel(state, runtimeReady) {
   if (state.id === 'none') return ''
-  if (state.id === COMPUTER_BACKEND) {
-    if (!state.ready) return t(SKYDIVE_FRONTEND_REQUIRED)
+  const fields = backendSettings(state.id)
+  if (state.id === COMPUTER_BACKEND || fields.desktopControl) {
+    if (state.id === COMPUTER_BACKEND && !state.ready) return t(SKYDIVE_FRONTEND_REQUIRED)
     return runtimeReady ? t('桌面控制 · 已就绪') : t('桌面控制')
   }
-  if (!state.ready && !state.installable && state.id !== 'llm') return state.statusLabel || state.reason || ''
+  if (!state.ready && !state.installable && !fields.api) return state.statusLabel || state.reason || ''
   const reuse = canReuseVoice(state) || (state.installable && voiceReuseOption(state))
   if (!nativeBackends.has(state.id) && reuse) {
-    return t(state.id === 'acp' ? '尝试复用 {provider}' : '默认复用 {provider}', { provider: t(reuse.label) })
+    return t(fields.generic ? '尝试复用 {provider}' : '默认复用 {provider}', { provider: t(reuse.label) })
   }
   if (needsBackendAuthentication(state)) return t('需要登录或认证')
   if (nativeBackends.has(state.id)) return t('使用后台原生配置')
   if (runtimeReady || state.configurationReady) return t('已就绪')
-  if (state.id === 'llm') return t('需要填写模型配置')
+  if (fields.model === 'required') return t('需要填写模型配置')
   if (state.manualConfiguration) return t('使用后台原生配置')
   return state.statusLabel || state.reason || ''
 }
@@ -679,14 +681,14 @@ function renderBackendConnection() {
   backendConnectionRow.hidden = !supported
   if (state && !supported && id !== COMPUTER_BACKEND) backendOwnership.value = 'owned'
   const external = supported && backendOwnership.value === 'external'
-  const manualLlm = id === 'llm' && !activeVoiceReuse(id)
-  backendUrlRow.hidden = !external && !manualLlm
-  backendCredentialRow.hidden = !(
-    manualLlm || (external && externalService?.credential)
-  )
-  backendUrl.placeholder = manualLlm ? 'https://example.com/v1' : externalService?.defaultBaseUrl || ''
-  backendCredentialRow.querySelector('label').textContent = t(manualLlm ? '模型 API Key' : '访问令牌')
-  backendCredential.placeholder = manualLlm ? '' : t('留空表示不使用令牌')
+  const fields = backendSettings(id)
+  const inline = !external && !activeVoiceReuse(id)
+  const apiKey = inline && fields.credential
+  backendUrlRow.hidden = !external && !(inline && fields.serviceUrl)
+  backendCredentialRow.hidden = !apiKey && !(external && externalService?.credential)
+  backendUrl.placeholder = (external ? externalService.defaultBaseUrl : fields.serviceUrl?.placeholder) || ''
+  backendCredentialRow.querySelector('label').textContent = t(apiKey ? '模型 API Key' : '访问令牌')
+  backendCredential.placeholder = apiKey ? '' : t('留空表示不使用令牌')
 }
 
 // 按本机检测结果重建后台 Agent 列表：每行 = 单选钮 + 名称 + 状态徽标
@@ -731,16 +733,21 @@ function renderBackendOptions(currentValue) {
     ? 'attention' : selectedRuntimeReady || selectedState.configurationReady ? 'ready' : ''
 
   const query = backendSearch.value.trim().toLocaleLowerCase()
+  const desktopControl = ({ id }) => id === COMPUTER_BACKEND || backendSettings(id).desktopControl
   const visibleStates = states.filter(state => {
     if (!query) return true
-    const aliases = state.id === COMPUTER_BACKEND ? ['Computer Use', '桌面控制', '电脑控制', '电脑操作'] : []
+    const aliases = desktopControl(state)
+      ? ['Computer Use', '桌面控制', '电脑控制', '电脑操作'] : []
     return [state.label, state.id, state.statusLabel, state.reason, backendSetupLabel(state, false), ...aliases]
       .some(value => String(value || '').toLocaleLowerCase().includes(query))
   })
   // Built-in Skydive stays near the top even when the selected voice
   // provider is incompatible. The disabled row explains how to enable it.
-  const standalone = ['deepseek', COMPUTER_BACKEND, 'none']
-    .map(id => visibleStates.find(state => state.id === id)).filter(Boolean)
+  const standalone = [
+    ...visibleStates.filter(({ id }) => backendSettings(id).pinned),
+    ...visibleStates.filter(state => desktopControl(state) && !backendSettings(state.id).pinned),
+    ...visibleStates.filter(({ id }) => id === 'none'),
+  ]
   const otherBackends = visibleStates.filter(state => !standalone.includes(state))
   const installed = otherBackends.filter(state => state.ready || canReuseVoice(state))
   const available = otherBackends.filter(state => state.installable)
@@ -833,10 +840,10 @@ function renderBackendRow(state, selected) {
     actions.append(button)
   }
 
-  const otherOpenCodeProvider = state.id === 'opencode'
-  const manualInSettings = state.id === 'acp' || state.id === 'llm'
+  const fields = backendSettings(state.id)
+  const manualInSettings = fields.manual === 'inline'
   const installAndConfigure = state.installable && state.manualConfiguration && voiceReuseOption(state)
-  if (state.id === 'llm' || (state.ready && (state.manualConfiguration || otherOpenCodeProvider || manualInSettings))
+  if (fields.api || (state.ready && (state.manualConfiguration || fields.manual))
     || installAndConfigure) {
     const button = document.createElement('button')
     button.className = 'backend-configure'
@@ -844,7 +851,7 @@ function renderBackendRow(state, selected) {
     button.dataset.backend = state.id
     button.disabled = applying || Boolean(installingBackend)
     if (installAndConfigure) button.dataset.installFirst = 'true'
-    button.textContent = t(installAndConfigure ? '安装后配置' : otherOpenCodeProvider ? '使用其他供应商' : '手动配置')
+    button.textContent = t(installAndConfigure ? '安装后配置' : fields.manual === 'provider' ? '使用其他供应商' : '手动配置')
     button.title = t(
       state.configurationHint || (manualInSettings
         ? '在设置中使用后台自己的配置' : '打开该 Agent 自己提供的配置入口'),
@@ -1011,7 +1018,7 @@ function selectBackend(id, { manual = false, useVoice = false } = {}) {
     showMessage(t('手动配置后，点击应用或继续以保存。'), 'notice')
     return
   }
-  if (!reuse && id === 'llm' && !state?.configurationReady) return
+  if (!reuse && backendSettings(id).api && !state?.configurationReady) return
   if (!reuse && needsBackendAuthentication(state)) {
     showMessage(t('此后台需要登录或认证，请使用列表中的配置入口。'), 'notice')
     return
@@ -1109,7 +1116,7 @@ backendList.addEventListener('click', event => {
 })
 
 async function openManualBackend(id) {
-  if (id === 'acp' || id === 'llm') {
+  if (backendSettings(id).manual === 'inline') {
     selectBackend(id, { manual: true })
     return
   }
@@ -1414,8 +1421,9 @@ function renderBackendRecovery(state, { incompatible = false, needsAuthenticatio
   if (backendRecovery.hidden) return
   const detail = t(problem)
   if (backendRecoveryMessage.textContent !== detail) backendRecoveryMessage.textContent = detail
-  backendChangeModel.hidden = !(failure || connectionFailed) || incompatible
-  backendManualRecovery.hidden = !(state?.manualConfiguration || ['opencode', 'acp', 'llm'].includes(id))
+  const fields = backendSettings(id)
+  backendChangeModel.hidden = fields.model === 'hidden' || !(failure || connectionFailed) || incompatible
+  backendManualRecovery.hidden = !(state?.manualConfiguration || fields.manual)
   backendChangeModel.disabled = backendManualRecovery.disabled = backendVoiceOnly.disabled
     = applying || Boolean(installingBackend) || recordingWakeShortcut || recordingMicToggleShortcut
 }
@@ -1435,6 +1443,7 @@ function updateApplyState() {
   }
   const backend = selectedBackend()
   const computer = backend === COMPUTER_BACKEND
+  const fields = backendSettings(backend)
   computerSettings.hidden = remote || !computer
   for (const input of computerFields) input.disabled = computerSettings.hidden
   backendUrl.disabled = remote || computer
@@ -1446,17 +1455,19 @@ function updateApplyState() {
   const needsAuthentication = !activeReuse && needsBackendAuthentication(state)
   let backendAvailable = !incompatible && (Boolean(activeReuse)
     || (backendSelectionAvailable(backendReport, backend) && !needsAuthentication))
-  if (backend === 'llm' && !activeReuse && !incompatible) {
-    const model = backendModel.value.trim().toLowerCase()
-    backendAvailable = Boolean(backendUrl.value.trim() && backendCredential.value.trim() && model && model !== 'auto')
+  if (fields.serviceUrl && !activeReuse && !incompatible) {
+    const modelReady = fields.model !== 'required' || !['', 'auto'].includes(backendModel.value.trim().toLowerCase())
+    backendAvailable = Boolean((fields.api || backendAvailable) && backendUrl.value.trim()
+      && (!fields.credential || backendCredential.value.trim()) && modelReady)
   }
   const canReturnToVoice = usesNative && Boolean(canReuseVoice(state))
   backendUseVoice.hidden = remote || !canReturnToVoice
   backendUseVoice.disabled = applying || Boolean(installingBackend)
-  backendVoiceReuseNote.hidden = remote || computer || !(usesNative || incompatible || needsAuthentication
+  backendVoiceReuseNote.hidden = remote || computer || !(fields.notice || usesNative || incompatible || needsAuthentication
     || state?.manualConfiguration || states.some(voiceReuseOption))
   let note = '兼容的后台可复用当前语音 API Key。'
-  if (activeReuse) note = '使用 {provider} 的语音 API Key。'
+  if (fields.notice) note = fields.notice
+  else if (activeReuse) note = '使用 {provider} 的语音 API Key。'
   else if (incompatible) note = '当前语音服务无法与这个后台共用凭据。你可以先保存语音配置。'
   else if (needsAuthentication) note = '此后台需要登录或认证，请使用列表中的配置入口。'
   else if (usesNative || (state?.manualConfiguration && !canReuseVoice(state))) {
@@ -1465,7 +1476,7 @@ function updateApplyState() {
   backendVoiceReuseNote.textContent = t(note, { provider: t(activeReuse?.label || '') })
   renderBackendRecovery(state, { incompatible, needsAuthentication })
   openSetupGuide.disabled = !settings || applying || Boolean(installingBackend)
-  backendModel.closest('.setting-row').hidden = computer || backend === 'none'
+  backendModel.closest('.setting-row').hidden = computer || fields.model === 'hidden' || backend === 'none'
   if (setupStep) renderSetupControls(remote, backendAvailable)
   else setupBack.hidden = setupExit.hidden = setupContinue.hidden = true
   submit.disabled = (

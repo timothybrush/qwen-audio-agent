@@ -337,10 +337,14 @@ export function normalizeSettings(settings = {}) {
     settings.agentProtocol ?? DEFAULTS.agentProtocol,
   )
   const backend = backendDefinition(agentProtocol)
+  const serviceUrl = backend?.settings?.serviceUrl
   const backendUrl = backend?.baseUrlEnvironment
     ? cleanBackendUrl(settings.backendUrl ?? DEFAULTS.backendUrl, undefined,
-      agentProtocol === 'llm' ? ['http:', 'https:'] : undefined)
+      serviceUrl ? ['http:', 'https:'] : undefined)
     : ''
+  if (serviceUrl?.rootOnly && (!backendUrl || /[?#]/.test(backendUrl))) {
+    throw new Error('请填写不含查询参数和片段的后台服务地址')
+  }
   const backendOwnership = backend
     ? resolveBackendOwnership(agentProtocol, {
       baseUrlConfigured: Boolean(backendUrl),
